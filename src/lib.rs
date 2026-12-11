@@ -63,6 +63,7 @@ use portable_atomic::AtomicUsize;
 use serde::{Deserialize, Serialize};
 
 /// A threadsafe analogue to RefCell.
+#[repr(C)]
 pub struct AtomicRefCell<T: ?Sized> {
     borrow: AtomicUsize,
     value: UnsafeCell<T>,
