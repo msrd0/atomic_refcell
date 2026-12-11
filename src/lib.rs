@@ -198,6 +198,28 @@ impl<T: ?Sized> AtomicRefCell<T> {
 // Core synchronization logic. Keep this section small and easy to audit.
 //
 
+impl<T> AtomicRefCell<T> {
+    /// Reset all borrows.
+    ///
+    /// Use this function if you know for a fact that no borrows of this cell exist
+    /// anywhere in your program, but one might have existed in the past whose `Drop`
+    /// impl may not have been called.
+    ///
+    /// For example, if you write firmware that statically allocs an atomic ref cell at a
+    /// specific location in memory, and then completely resets the instruction pointer in
+    /// the system control block, i.e. booting another firmware, that then accesses the
+    /// same cell. In this case, you should call this function to make sure the second
+    /// firmware doesn't observe a cell that it can never borrow and has never borrowed.
+    ///
+    /// # Safety
+    ///
+    /// No borrows must exist. This makes it highly unsafe as it requires reasoning about
+    /// your entire program.
+    pub unsafe fn reset_all_borrows(&self) {
+        self.borrow.store(0, atomic::Ordering::Release);
+    }
+}
+
 const HIGH_BIT: usize = !(usize::MAX >> 1);
 const MAX_FAILED_BORROWS: usize = HIGH_BIT + (HIGH_BIT >> 1);
 
